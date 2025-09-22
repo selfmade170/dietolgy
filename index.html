@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Симулятор диетолога</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #374151;
+        }
+        .container {
+            max-width: 800px;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 2.5rem;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: transform 0.2s ease-in-out;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn-primary {
+            background-color: #4f46e5;
+            color: #ffffff;
+        }
+        .btn-secondary {
+            background-color: #d1d5db;
+            color: #374151;
+        }
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .product-checkbox:checked + span {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="container mx-auto">
+        <div class="card">
+            <h1 class="text-3xl font-bold text-center mb-6 text-gray-800">Симулятор диетолога</h1>
+            <p class="text-center mb-8 text-gray-600">Нажми "Новый клиент", чтобы начать. Поставь диагноз и составь план питания, используя свои знания о витаминах.</p>
+            
+            <div id="client-info" class="mb-8 p-6 bg-gray-100 rounded-lg">
+                <h2 class="text-xl font-bold mb-4 text-gray-700">Профиль клиента</h2>
+                <div id="client-profile" class="text-gray-600">Нажмите "Новый клиент", чтобы получить информацию.</div>
+            </div>
+
+            <div id="game-area" class="hidden">
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold mb-4 text-gray-700">Шаг 1: Диагноз</h2>
+                    <p class="text-gray-600 mb-4">Выберите витамины, нехватка которых, по вашему мнению, вызывает эти симптомы.</p>
+                    <div id="vitamin-options" class="grid grid-cols-2 gap-4"></div>
+                </div>
+
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold mb-4 text-gray-700">Шаг 2: План питания</h2>
+                    <p class="text-gray-600 mb-4">Выберите продукты, которые помогут восполнить дефицит витаминов.</p>
+                    <div id="product-list" class="space-y-2"></div>
+                </div>
+            </div>
+            
+            <div class="flex justify-center space-x-4">
+                <button id="new-client-btn" class="btn btn-primary">Новый клиент</button>
+                <button id="check-btn" class="btn btn-secondary hidden">Проверить</button>
+            </div>
+            
+            <div id="result" class="mt-8 p-6 hidden bg-green-100 text-green-800 rounded-lg"></div>
+        </div>
+    </div>
+
+    <script>
+        // Data for the simulation
+        const cases = [
+            {
+                profile: "25-летний студент, много времени проводит за компьютером, питается фастфудом, редко бывает на свежем воздухе. Жалуется на частые простуды, апатию, проблемы с кожей.",
+                symptoms: ["Частые простуды", "Апатия", "Проблемы с кожей"],
+                correctVitamins: ["C", "D"],
+                correctProducts: ["Апельсин", "Шиповник", "Рыба", "Яйца"]
+            },
+            {
+                profile: "30-летний офисный работник, постоянно чувствует усталость, у него ухудшается зрение в сумерках, кожа сухая. Из-за диеты почти не ест жиры.",
+                symptoms: ["Хроническая усталость", "Ухудшение зрения в сумерках", "Сухая кожа"],
+                correctVitamins: ["A", "D"],
+                correctProducts: ["Морковь", "Шпинат", "Печень трески", "Яйца"]
+            },
+            {
+                profile: "16-летняя девушка, вегетарианка. Жалуется на бледность, слабость и постоянную усталость. Часто мёрзнет.",
+                symptoms: ["Бледность", "Слабость", "Чувствительность к холоду"],
+                correctVitamins: ["B12"],
+                correctProducts: ["Тофу", "Грибы", "Пивные дрожжи", "Морская капуста"]
+            },
+            {
+                profile: "Пожилая женщина, плохо питается из-за проблем с зубами. Часто болит голова, она нервная, у неё ухудшилась память.",
+                symptoms: ["Головные боли", "Нервозность", "Ухудшение памяти"],
+                correctVitamins: ["B1", "B6"],
+                correctProducts: ["Гречка", "Бобовые", "Курица", "Рыба"]
+            },
+            {
+                profile: "Мужчина, часто ест обработанную пищу. Жалуется на частые синяки, кровоточивость дёсен, медленное заживление ран.",
+                symptoms: ["Частые синяки", "Кровоточивость дёсен", "Медленное заживление ран"],
+                correctVitamins: ["C"],
+                correctProducts: ["Цитрусовые", "Шиповник", "Перец", "Брокколи"]
+            }
+        ];
+
+        const allVitamins = ["A", "B1", "B2", "B6", "B12", "C", "D", "E", "K"];
+        const vitaminProducts = {
+            "A": ["Морковь", "Шпинат", "Тыква", "Печень трески"],
+            "B1": ["Гречка", "Бобовые", "Ржаной хлеб", "Свинина"],
+            "B2": ["Грибы", "Творог", "Миндаль", "Яйца"],
+            "B6": ["Курица", "Рыба", "Бананы", "Орехи"],
+            "B12": ["Печень", "Молоко", "Яйца", "Говядина"],
+            "C": ["Цитрусовые", "Шиповник", "Перец", "Брокколи"],
+            "D": ["Рыба", "Яйца", "Молоко", "Солнечный свет"],
+            "E": ["Орехи", "Семечки", "Растительное масло", "Авокадо"],
+            "K": ["Шпинат", "Капуста", "Брокколи", "Мясо"]
+        };
+        
+        let currentCase = null;
+        let selectedVitamins = new Set();
+        let selectedProducts = new Set();
+
+        const clientProfileDiv = document.getElementById('client-profile');
+        const vitaminOptionsDiv = document.getElementById('vitamin-options');
+        const productListDiv = document.getElementById('product-list');
+        const newClientBtn = document.getElementById('new-client-btn');
+        const checkBtn = document.getElementById('check-btn');
+        const gameArea = document.getElementById('game-area');
+        const resultDiv = document.getElementById('result');
+
+        newClientBtn.addEventListener('click', newCase);
+        checkBtn.addEventListener('click', checkSolution);
+
+        function newCase() {
+            // Reset state
+            selectedVitamins.clear();
+            selectedProducts.clear();
+            resultDiv.classList.add('hidden');
+            resultDiv.innerHTML = '';
+            checkBtn.classList.add('hidden');
+            
+            // Get random case
+            currentCase = cases[Math.floor(Math.random() * cases.length)];
+            
+            // Display client info
+            clientProfileDiv.innerHTML = `
+                <p><strong>Описание:</strong> ${currentCase.profile}</p>
+                <p><strong>Симптомы:</strong> ${currentCase.symptoms.join(", ")}</p>
+            `;
+            
+            // Show game area
+            gameArea.classList.remove('hidden');
+
+            // Render vitamin options
+            vitaminOptionsDiv.innerHTML = '';
+            allVitamins.forEach(vitamin => {
+                const button = document.createElement('button');
+                button.textContent = vitamin;
+                button.className = "btn btn-secondary";
+                button.onclick = () => {
+                    if (selectedVitamins.has(vitamin)) {
+                        selectedVitamins.delete(vitamin);
+                        button.classList.remove('bg-blue-500', 'text-white');
+                        button.classList.add('btn-secondary');
+                    } else {
+                        selectedVitamins.add(vitamin);
+                        button.classList.remove('btn-secondary');
+                        button.classList.add('bg-blue-500', 'text-white');
+                    }
+                    renderProducts();
+                    checkBtn.classList.remove('hidden');
+                };
+                vitaminOptionsDiv.appendChild(button);
+            });
+            
+            // Render products
+            renderProducts();
+        }
+
+        function renderProducts() {
+            productListDiv.innerHTML = '';
+            selectedProducts.clear();
+
+            if (selectedVitamins.size === 0) {
+                productListDiv.innerHTML = '<p class="text-gray-500">Выберите витамины, чтобы увидеть список продуктов.</p>';
+                return;
+            }
+
+            const productsToDisplay = new Set();
+            selectedVitamins.forEach(vitamin => {
+                if (vitaminProducts[vitamin]) {
+                    vitaminProducts[vitamin].forEach(product => productsToDisplay.add(product));
+                }
+            });
+
+            Array.from(productsToDisplay).forEach(product => {
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <label class="flex items-center space-x-2 w-full cursor-pointer">
+                        <input type="checkbox" class="product-checkbox" data-product="${product}">
+                        <span class="text-gray-700">${product}</span>
+                    </label>
+                `;
+                item.querySelector('input').onchange = (e) => {
+                    if (e.target.checked) {
+                        selectedProducts.add(product);
+                    } else {
+                        selectedProducts.delete(product);
+                    }
+                };
+                productListDiv.appendChild(item);
+            });
+        }
+        
+        function checkSolution() {
+            let correctVitaminsCount = 0;
+            let incorrectVitaminsCount = 0;
+            let missingVitamins = new Set(currentCase.correctVitamins);
+
+            // Check vitamins
+            selectedVitamins.forEach(vitamin => {
+                if (currentCase.correctVitamins.includes(vitamin)) {
+                    correctVitaminsCount++;
+                    missingVitamins.delete(vitamin);
+                } else {
+                    incorrectVitaminsCount++;
+                }
+            });
+
+            let correctProductsCount = 0;
+            let incorrectProductsCount = 0;
+            
+            // Check products
+            selectedProducts.forEach(product => {
+                if (currentCase.correctProducts.includes(product)) {
+                    correctProductsCount++;
+                } else {
+                    incorrectProductsCount++;
+                }
+            });
+
+            const totalCorrectVitamins = currentCase.correctVitamins.length;
+            const totalCorrectProducts = currentCase.correctProducts.length;
+
+            let feedback = '';
+
+            if (correctVitaminsCount === totalCorrectVitamins && incorrectVitaminsCount === 0 && correctProductsCount === totalCorrectProducts && incorrectProductsCount === 0) {
+                feedback = `
+                    <h3 class="text-xl font-bold mb-2">Отлично!</h3>
+                    <p>Вы точно определили проблему и составили идеальный план питания. Вы настоящий эксперт!</p>
+                `;
+                resultDiv.classList.remove('bg-red-100', 'text-red-800');
+                resultDiv.classList.add('bg-green-100', 'text-green-800');
+            } else {
+                feedback = `
+                    <h3 class="text-xl font-bold mb-2">Не совсем точно.</h3>
+                    <p>Вот что нужно исправить:</p>
+                    <ul class="list-disc list-inside mt-2">
+                        <li>Вы правильно определили <strong>${correctVitaminsCount}</strong> из <strong>${totalCorrectVitamins}</strong> необходимых витаминов.</li>
+                        <li>Вы ошибочно выбрали <strong>${incorrectVitaminsCount}</strong> витамин(а/ов).</li>
+                        <li>Вы правильно выбрали <strong>${correctProductsCount}</strong> из <strong>${totalCorrectProducts}</strong> необходимых продуктов.</li>
+                        <li>Вы ошибочно выбрали <strong>${incorrectProductsCount}</strong> продукт(а/ов).</li>
+                    </ul>
+                `;
+                resultDiv.classList.remove('bg-green-100', 'text-green-800');
+                resultDiv.classList.add('bg-red-100', 'text-red-800');
+            }
+            
+            // Добавление правильного ответа
+            feedback += `
+                <div class="mt-4 pt-4 border-t border-gray-300">
+                    <p class="font-bold">Правильный ответ:</p>
+                    <p class="mt-2"><strong>Витамины:</strong> ${currentCase.correctVitamins.join(', ')}</p>
+                    <p class="mt-1"><strong>Продукты:</strong> ${currentCase.correctProducts.join(', ')}</p>
+                </div>
+            `;
+
+            resultDiv.innerHTML = feedback;
+            resultDiv.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
